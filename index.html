@@ -39,7 +39,7 @@
         .q-container.active { border-color: var(--primary); background: #f0f8ff; }
         .q-part { font-size: 22px; font-weight: bold; color: #333; line-height: 1.4; }
         
-        /* ★ 単語の意味を目立たせるスタイル */
+        /* 単語の意味を目立たせるスタイル */
         .word-meaning { font-size: 24px; font-weight: bold; color: #d63031; margin-bottom: 8px; }
 
         .btn-speak { width: 40px; height: 40px; border-radius: 50%; border: 2px solid #ddd; background: #fff; cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; }
@@ -61,7 +61,7 @@
 <body onclick="window.App.initAudio()">
 <div id="bg"></div>
 <div id="menu-screen">
-    <div class="version-info">English Ver 7.1 (問題文強調版)</div>
+    <div class="version-info">English Ver 8.0 (穴埋め表示・低速版)</div>
     <div class="asahi-header">
         <div class="main-title">朝陽専用英単語ナビ！</div>
         <div class="sub-title">中1英単語＆文法 完全制覇！</div>
@@ -131,7 +131,8 @@
         const set = isFinal ? window.App.finalSet : window.App.sets[window.App.setIdx];
         
         const infoText = data.sentence ? "○ 空欄に当てはまる英単語を選べ" : "○ 日本語に合う英単語を選べ";
-        const readText = data.sentence ? data.sentence.replace('（　）', 'blank') : data.q;
+        const holeRegex = /(\( \)|（　）|\(\s\))/g; // 括弧の揺らぎに対応
+        const readText = data.sentence ? data.sentence.replace(holeRegex, ' blank ') : data.q;
 
         const info = document.createElement('div'); 
         info.style.cssText = "background:#333;color:gold;padding:10px;border-radius:8px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;";
@@ -142,12 +143,12 @@
         const qBox = document.createElement('div');
         qBox.className = "q-container active";
         
-        // ★ 問題文の表示（「単語の意味」を強調表示）
         if (data.sentence) {
             let sentenceHtml = `<div class="word-meaning">単語の意味：${data.q}</div>`;
             if (data.ja_sentence) {
                 sentenceHtml += `<div style="font-size: 16px; color: #111; margin-bottom: 12px; font-weight: bold; text-align: left; border-left: 3px solid #ff7675; padding-left: 8px;">訳：${data.ja_sentence}</div>`;
             }
+            // 問題文（括弧のまま）
             sentenceHtml += `<div class="q-part" style="font-family:'Comic Sans MS', sans-serif;">${data.sentence}</div>`;
             qBox.innerHTML = sentenceHtml;
         } else {
@@ -171,13 +172,19 @@
                 window.App.stopSpeech(); 
                 const ok = (word === data.ans);
                 
-                const completedSentence = data.sentence ? data.sentence.replace('（　）', `<span style="color:var(--primary);text-decoration:underline;">${data.ans}</span>`) : null;
-                const speakSentence = data.sentence ? data.sentence.replace('（　）', ` ${data.ans} `) : data.ans;
+                // ★ 完成した文章の作成（括弧を答えに置換して、赤字・下線で強調）
+                const filledHtml = data.sentence ? 
+                    data.sentence.replace(holeRegex, `<span style="color:#d63031;text-decoration:underline;font-weight:bold;margin:0 4px;">${data.ans}</span>`) 
+                    : null;
+                
+                // 読み上げ用のテキスト（括弧を答えに置換）
+                const speakSentence = data.sentence ? data.sentence.replace(holeRegex, ` ${data.ans} `) : data.ans;
 
                 // 正解発表画面の表示
                 let html = `<div style="border-left:5px solid var(--success);background:#f9fff9;padding:10px;margin-top:15px;border-radius:0 8px 8px 0; text-align: left;">`;
                 if (data.sentence) {
-                    html += `<div style="margin-bottom:10px;font-size:22px;font-family:'Comic Sans MS', sans-serif; text-align: center;"><b>${completedSentence}</b></div>`;
+                    // 完成文を表示
+                    html += `<div style="margin-bottom:10px;font-size:22px;font-family:'Comic Sans MS', sans-serif; text-align: center;"><b>${filledHtml}</b></div>`;
                     if (data.ja_sentence) {
                         html += `<div style="font-size:15px;color:#333;margin-bottom:5px;"><b>訳：</b>${data.ja_sentence}</div>`;
                     }
@@ -202,7 +209,6 @@
         card.appendChild(grid);
     };
 
-    // ★ 英単語リスト (「英単語,単語の意味,例文(空欄),例文の和訳」)
     const rawVocab = `
 a,1つの,I have ( ) pen.,私はペンを1本持っています。
 able,できる・有能な,I am ( ) to swim.,私は泳ぐことができます。
@@ -808,7 +814,7 @@ yourself,あなた自身
         finalSet: null, 
 
         start() {
-            const saved = localStorage.getItem('sugoroku_eng_v7.1'); // データキーを変更
+            const saved = localStorage.getItem('sugoroku_eng_v8.0'); 
             this.progress = saved ? JSON.parse(saved) : Array(this.sets.length).fill(0);
             this.drawMap();
             if (this.synth) { const loadV = () => { this.voices = this.synth.getVoices(); }; loadV(); if (this.synth.onvoiceschanged !== undefined) this.synth.onvoiceschanged = loadV; }
@@ -839,6 +845,9 @@ yourself,あなた自身
             this.synth.cancel(); document.querySelectorAll('.btn-speak, .btn-speak-small').forEach(x => x.classList.remove('active'));
             setTimeout(() => {
                 const u = new SpeechSynthesisUtterance(t);
+                // 読み上げスピードを少しゆっくりに (0.85)
+                u.rate = 0.85;
+
                 if (isEnglish) {
                     u.lang = 'en-US'; 
                     const en = this.voices.find(v => v.lang.includes('en')); 
@@ -859,7 +868,6 @@ yourself,あなた自身
             document.getElementById('menu-screen').style.display = 'block'; document.getElementById('goal-screen').style.display = 'none';
             const container = document.getElementById('game-path'); container.innerHTML = '';
             
-            // 全ステージクリア判定
             const allCleared = this.progress.every(p => p === 100);
             
             const goal = document.createElement('div');
@@ -882,7 +890,6 @@ yourself,あなた自身
             this.setIdx = 'final'; 
             this.currentScreen = 'intro';
             
-            // 全単語からランダムに50問選出
             let shuffledVocab = [...rawVocab].sort(() => Math.random() - 0.5).slice(0, 50);
             let finalQuestions = [];
             
@@ -969,7 +976,7 @@ yourself,あなた自身
             
             if (!isFinal) {
                 this.progress[this.setIdx] = Math.max(this.progress[this.setIdx], rate);
-                localStorage.setItem('sugoroku_eng_v7.1', JSON.stringify(this.progress));
+                localStorage.setItem('sugoroku_eng_v8.0', JSON.stringify(this.progress));
             }
 
             document.querySelectorAll('.screen').forEach(s => s.style.display = 'none'); 
@@ -1017,10 +1024,11 @@ yourself,あなた自身
             else if(m==="3"){if(confirm("ほんまに全部リセットするで？")){this.progress=Array(max).fill(0);this.save();}} 
             else if(m==="all"){this.progress=Array(max).fill(100);this.save();} 
         },
-        save() { localStorage.setItem('sugoroku_eng_v7.1', JSON.stringify(this.progress)); location.reload(); }
+        save() { localStorage.setItem('sugoroku_eng_v8.0', JSON.stringify(this.progress)); location.reload(); }
     };
 
     window.onload = () => window.App.start();
 </script>
 </body>
 </html>
+
