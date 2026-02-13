@@ -8,7 +8,7 @@
         :root { --primary: #0984e3; --locked: #747d8c; --success: #00b894; --selected: #fff9db; --accent: #fdcb6e; }
         body { margin: 0; font-family: sans-serif; overflow: hidden; background: #000; color: white; -webkit-tap-highlight-color: transparent; }
         
-        /* 背景画像の設定 */
+        /* 背景画像の設定: 同じフォルダに background.jpg を置いてください */
         #bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: url('background.jpg') no-repeat center center; background-size: cover; z-index: -1; filter: brightness(0.4); background-color: #1e272e; }
         
         #menu-screen { height: 100vh; overflow-y: auto; padding: 20px; box-sizing: border-box; position: relative; }
@@ -58,7 +58,7 @@
 <body onclick="window.App.initAudio()">
 <div id="bg"></div>
 <div id="menu-screen">
-    <div class="version-info">English Ver 5.0 (最終テスト・読み上げ対応版)</div>
+    <div class="version-info">English Ver 6.0 (完全版)</div>
     <div class="asahi-header">
         <div class="main-title">朝陽専用英単語ナビ！</div>
         <div class="sub-title">中1英単語 完全制覇を目指せ！</div>
@@ -199,287 +199,575 @@
         card.appendChild(grid);
     };
 
-    // ★ 英単語リスト (「英単語,単語の意味,例文(空欄),例文の和訳」)
-    const rawVocab = `I,私（は・が）,（　） am a junior high school student.,私は中学生です。
-my,私の,This is （　） book.,これは私の本です。
-me,私を（に）
-mine,私のもの,That pen is （　）.,あのペンは私のものです。
-you,あなた（は・が）,Are （　） a teacher?,あなたは先生ですか？
-your,あなたの,Is this （　） dog?,これはあなたの犬ですか？
-he,彼（は・が）
-his,彼の
-him,彼を（に）
-she,彼女（は・が）
-her,彼女の/彼女を
-we,私たち（は・が）,（　） play soccer every day.,私たちは毎日サッカーをします。
-our,私たちの
-us,私たちを（に）
-they,彼ら（は・が）
-their,彼らの
-them,彼らを（に）
-it,それ（は・が）,What is （　）?,それは何ですか？
-its,その
-am,～である（Iと共に）
-are,～である（you,we,they等と共に）
-is,～である（he,she,it等と共に）
-do,する,I （　） my homework.,私は宿題をします。
-does,する（he,she,it等と共に）
-did,した（do,doesの過去形）
-have,持っている/食べる,I （　） two pens.,私はペンを2本持っています。
-has,持っている（he,she等と共に）
-play,する/遊ぶ,Let's （　） baseball.,野球をしましょう。
-like,好む/好きである,I （　） apples.,私はりんごが好きです。
-want,欲しい,I （　） a new bike.,私は新しい自転車が欲しいです。
-know,知っている
-think,考える/思う
-look,見る/～に見える
-see,見える/会う
-watch,（動くものを）見る,I （　） TV after dinner.,私は夕食後にテレビを見ます。
-listen,聴く
-hear,聞こえる
-speak,話す（言語などを）,I can （　） English.,私は英語を話せます。
-say,言う
-tell,伝える/教える
-talk,話す/しゃべる
-walk,歩く
-run,走る
-swim,泳ぐ
-fly,飛ぶ
-read,読む,I （　） a book every night.,私は毎晩本を読みます。
-write,書く
-study,勉強する,I （　） math hard.,私は数学を一生懸命勉強します。
-learn,学ぶ
-make,作る,My mother can （　） a cake.,私の母はケーキを作ることができます。
-use,使う
-get,手に入れる/着く
-take,取る/乗る
-give,与える
-help,助ける/手伝う,Please （　） me.,私を助けてください。
-eat,食べる,I （　） breakfast at 7:00.,私は7時に朝食を食べます。
-drink,飲む
-sleep,眠る
-go,行く,I （　） to school.,私は学校へ行きます。
-come,来る,Please （　） here.,ここに来てください。
-start,始める
-finish,終える
-stand,立つ
-sit,座る
-buy,買う
-sell,売る
-live,住む/生きる,I （　） in Tokyo.,私は東京に住んでいます。
-visit,訪れる
-enjoy,楽しむ
-meet,会う
-find,見つける
-need,必要とする
-try,試す/努力する
-wash,洗う
-clean,掃除する
-cook,料理する
-wait,待つ
-stop,止まる/止める
-open,開ける
-close,閉じる
-school,学校
-student,生徒,I am a （　）.,私は生徒です。
-teacher,先生
-class,授業/クラス
-English,英語
-math,数学
-science,理科
-history,歴史
-music,音楽
+    // ★ 英単語リスト (「英単語,単語の意味」) ※例文があるものは従来通り3,4番目に追加可能
+    const rawVocab = `
+a,1つの
+able,できる・有能な
+about,～について・およそ
+afternoon,午後
+again,再び
+age,年齢・時代
+ago,前
+all,すべての
+already,すでに
+also,もまた
+always,いつも
+am,～である(Iの時)
+America,アメリカ合衆国
+an,1つの
+and,～と・そして
+angry,怒った
+animal,動物
+answer,答える
+any,いくつかの(否定・疑問)
+apple,りんご
+April,4月
+are,～である(you/複数)
+arrive,到着する
 art,美術
+ask,たずねる
+at,～に(場所・時間)
+August,8月
+aunt,おば
+Australia,オーストラリア
+autumn,秋
+bad,悪い
+bag,カバン
+ball,ボール
+bank,銀行・土手
+baseball,野球
+basketball,バスケットボール
+bat,バット
+beautiful,美しい
+because,なぜなら
+bed,ベッド
+beef,牛肉
+begin,始める
+best,一番良い
+big,大きい
+bike,自転車
+bird,鳥
+birthday,誕生日
+black,黒い
+blackboard,黒板
+blue,青い
+boat,ボート
+body,体
 book,本
-notebook,ノート
-pen,ペン
-pencil,鉛筆
+both,両方
+box,箱
+boy,少年
+bread,パン
+breakfast,朝食
+bring,持ってくる
+brother,兄弟
+bus,バス
+busy,忙しい
+but,しかし
+buy,買う
+by,～のそばに・～によって
+cake,ケーキ
+call,呼ぶ・電話する
+camera,カメラ
+can,～できる・してもよい
+Canada,カナダ
+cap,帽子
+car,自動車
+careful,注意深い
+cat,猫
+catch,捕まえる・間に合う
+chair,いす
+chance,機会
+chicken,鶏肉
+child,子供
+church,教会
+citizen,市民
+city,市・都会
+class,学級・授業
+clean,きれいな・掃除する
+clerk,店員
+close,閉める・近い
+coffee,コーヒー
+cold,冷たい・寒い
+collect,集める
+color,色
+come,来る
+computer,コンピュータ
+cook,料理人・料理する
+cool,涼しい
+country,国・いなか
+cow,雌牛
+cup,カップ
+cut,切る
+cute,かわいい
+dance,踊る
+danger,危険
+dangerous,危険な
+dark,暗い
+date,日付
+daughter,娘
+day,日
+dear,親愛なる
+December,12月
 desk,机
-chair,椅子
-bag,かばん
+diary,日記
+dictionary,辞書
+did,doの過去形
+dinner,夕食
+do,する
+doctor,医者
+does,する(3人称単数)
+dog,犬
+doll,人形
+door,ドア
+draw,描く
+dream,夢
+drink,飲む
+ear,耳
+early,早い
+east,東
+easy,やさしい
+eat,食べる
+egg,卵
+eight,8
+eighteen,18
+eighty,80
+eleven,11
+English,英語
+enjoy,楽しむ
+eraser,消しゴム
+evening,晩
+every,毎～
+everybody,だれでもみな
+everyone,みんな
+everything,すべてのもの
+excited,興奮した
+eye,目
+face,顔
+fall,秋・落ちる
 family,家族
+famous,有名な
+far,遠くに
+fast,速い
 father,父
-mother,母
-brother,兄/弟
-sister,姉/妹
+favorite,一番好きな
+February,2月
+field,野原・競技場
+fifteen,15
+fifty,50
+find,見つける
+fine,元気な・晴れた
+finger,指
+first,第1の・最初の
+fish,魚
+five,5
+floor,床・階
+flower,花
+fly,飛ぶ
+food,食べ物
+foot,足
+for,～のために
+forget,忘れる
+forty,40
+four,4
+fourteen,14
+free,ひまな・無料の
+Friday,金曜日
+friend,友人
+friendly,親しみやすい
+from,～から
+fruit,果物
+full,いっぱいの
+fun,楽しみ
+funny,おかしい
+garden,庭
+gate,門
+get,得る・着く
+girl,少女
+give,与える
+glad,うれしい
+glass,コップ・ガラス
+go,行く
+good,良い
+goodbye,さようなら
 grandfather,祖父
 grandmother,祖母
-uncle,おじ
-aunt,おば
-cousin,いとこ
-friend,友達,He is my good （　）.,彼は私の良い友達です。
-boy,男の子
-girl,女の子
-man,男性
-woman,女性
-child,子ども
-people,人々
-dog,犬,I have a cute （　）.,私はかわいい犬を飼っています。
-cat,猫
-bird,鳥
-fish,魚
-animal,動物
-apple,りんご
-orange,オレンジ
-banana,バナナ
-food,食べ物
-water,水,Please give me some （　）.,私に水をいくらかください。
-tea,お茶
-milk,牛乳
-coffee,コーヒー
-juice,ジュース
-cake,ケーキ
-bread,パン
-rice,ご飯/米
-meat,肉
-egg,卵
-breakfast,朝食
-lunch,昼食
-dinner,夕食
-time,時間,What （　） is it?,何時ですか？
-morning,朝/午前,Good （　）.,おはようございます。
-afternoon,午後
-evening,夕方
-night,夜
-today,今日
-tomorrow,明日
-yesterday,昨日
-day,日
-week,週
-month,月
-year,年
-spring,春
-summer,夏
-fall,秋
-winter,冬
-Sunday,日曜日
-Monday,月曜日
-Tuesday,火曜日
-Wednesday,水曜日
-Thursday,木曜日
-Friday,金曜日
-Saturday,土曜日
-January,1月
-February,2月
-March,3月
-April,4月
-May,5月
-June,6月
-July,7月
-August,8月
-September,9月
-October,10月
-November,11月
-December,12月
-sun,太陽
-moon,月（天体）
-star,星
-sky,空
-tree,木
-flower,花
-sea,海
-mountain,山
-river,川
-city,市/都市
-town,町
-country,国/田舎
-world,世界
-park,公園,Let's go to the （　）.,公園に行きましょう。
-station,駅
-hospital,病院
-library,図書館
-house,家
-room,部屋
-car,車
-bus,バス
-train,電車
-bike,自転車
-good,良い
-bad,悪い
-big,大きい
-small,小さい
-tall,背が高い
-short,短い/背が低い
-long,長い
-new,新しい
-old,古い/年をとった
-hot,熱い/暑い,It is very （　） today.,今日はとても暑いです。
-cold,冷たい/寒い
-warm,暖かい
-cool,涼しい/かっこいい
-happy,幸せな/嬉しい,I am very （　）.,私はとても幸せです。
-sad,悲しい
-angry,怒っている
-tired,疲れた
-hungry,空腹の
-thirsty,喉が渇いた
-beautiful,美しい
-cute,かわいい
-nice,素敵な,Have a （　） day!,素敵な一日を！
-great,素晴らしい
-interesting,面白い
-easy,簡単な
-difficult,難しい
-right,正しい/右
-left,左
-fast,速い
-slow,遅い
-high,高い（位置が）
-low,低い
-early,早い
-late,遅い
-all,すべての
-many,たくさんの（数）
-much,たくさんの（量）
-some,いくつかの
-any,いくつかの（疑問・否定）
-what,何,（　） is this?,これは何ですか？
-who,誰,（　） is he?,彼は誰ですか？
-where,どこ,（　） are you from?,あなたはどこの出身ですか？
-when,いつ,（　） is your birthday?,あなたの誕生日はいつですか？
-why,なぜ
-how,どのように/どれくらい
-which,どちら
-whose,誰の
-here,ここ
-there,そこ
-now,今
-then,その時
-very,とても
-always,いつも
-often,よく
-sometimes,時々
-never,決して～ない
-yes,はい
-no,いいえ
+great,すばらしい
+green,緑の
+guitar,ギター
+hair,髪の毛
+half,半分
+hamburger,ハンバーガー
+hand,手
+happy,幸福な
+hard,難しい・一生懸命に
+has,持っている(3人称単数)
+have,持っている
+he,彼は
+head,頭
+hear,聞こえる
+heart,心
+heavy,重い
 hello,こんにちは
-goodbye,さようなら
-please,どうか
-sorry,ごめんなさい,I am （　）.,ごめんなさい。
-thank,感謝する,（　） you very much.,どうもありがとうございます。
-one,1
-two,2
-three,3
-four,4
-five,5
-six,6
-seven,7
-eight,8
+help,助ける
+her,彼女の・彼女を
+here,ここに
+hers,彼女のもの
+herself,彼女自身
+high,高い
+him,彼を
+himself,彼自身
+his,彼の・彼のもの
+history,歴史
+home,家・家へ
+homework,宿題
+honest,正直な
+hope,望む
+hospital,病院
+hot,暑い・熱い
+hotel,ホテル
+hour,時間
+house,家
+how,どのくらい・どのように
+hungry,空腹の
+I,私は
+if,もし～なら
+ill,病気の
+in,～の中に
+interesting,おもしろい
+is,～である(he/she/it)
+it,それは
+its,それの
+itself,それ自身
+January,1月
+Japan,日本
+Japanese,日本語・日本人
+juice,ジュース
+July,7月
+June,6月
+junior,年下の
+just,ちょうど
+keep,保つ・飼う
+kind,親切な・種類
+kitchen,台所
+know,知っている
+large,大きい
+late,遅い
+later,後で
+learn,学ぶ
+leave,去る・残す
+left,左
+leg,脚
+lemon,レモン
+lesson,授業
+letter,手紙
+library,図書館
+light,明るい・光
+like,好む・～のような
+line,線・列
+lion,ライオン
+listen,聞く
+little,小さい・少しの
+live,住む
+long,長い
+look,見る・～に見える
+lot,たくさん
+love,愛する
+low,低い
+lunch,昼食
+mail,郵便
+make,作る
+man,男の人
+many,多くの
+map,地図
+March,3月
+math,数学
+May,5月
+me,私を
+meal,食事
+meat,肉
+meet,会う
+meter,メートル
+milk,牛乳
+mine,私のもの
+minute,分
+mitt,ミット
+Monday,月曜日
+money,お金
+month,月
+moon,月(天体)
+morning,朝
+most,大部分の・最も
+mother,母
+mountain,山
+mouth,口
+move,動く
+Mr.,(男性)～さん
+Mrs.,(既婚女性)～さん
+Ms.,(女性)～さん
+much,たくさんの(量)
+music,音楽
+my,私の
+myself,私自身
+name,名前
+near,近くに
+need,必要とする
+never,決して～ない
+new,新しい
+next,次の
+nice,すばらしい
+night,夜
 nine,9
+nineteen,19
+ninety,90
+no,いいえ
+nobody,だれも～ない
+noisy,うるさい
+none,だれも～ない
+noon,正午
+north,北
+nose,鼻
+not,～でない
+notebook,ノート
+nothing,何も～ない
+November,11月
+now,今
+number,数
+nurse,看護師
+o'clock,～時
+October,10月
+of,～の
+office,事務所
+often,しばしば
+old,古い・年をとった
+on,～の上に
+one,1
+only,たった・～だけ
+open,開ける
+or,～または
+orange,オレンジ
+our,私たちの
+ours,私たちのもの
+ourselves,私たち自身
+page,ページ
+paper,紙
+parent,親
+park,公園
+pen,ペン
+pencil,鉛筆
+people,人々
+piano,ピアノ
+picture,絵・写真
+pilot,パイロット
+place,場所
+plane,飛行機
+play,遊ぶ・演奏する
+player,選手
+please,どうぞ
+poor,貧しい・かわいそうな
+popular,人気のある
+pork,豚肉
+pot,ポット
+practice,練習する
+present,プレゼント・現在の
+put,置く
+question,質問
+quiet,静かな
+racket,ラケット
+rain,雨
+read,読む
+ready,準備ができて
+red,赤い
+rich,金持ちの
+rice,米・ご飯
+ride,乗る
+right,右・正しい
+river,川
+room,部屋
+rose,バラ
+ruler,定規
+run,走る
+sad,悲しい
+Saturday,土曜日
+say,言う
+school,学校
+science,理科
+sea,海
+season,季節
+second,2番目の・秒
+see,見る・会う
+sell,売る
+send,送る
+September,9月
+seven,7
+seventeen,17
+seventy,70
+she,彼女は
+sheep,羊
+short,短い
+show,見せる
+shy,恥ずかしがりの
+sick,病気の
+sing,歌う
+singer,歌手
+sister,姉妹
+sit,座る
+six,6
+sixteen,16
+sixty,60
+sky,空
+sleep,眠る
+sleepy,眠い
+slow,遅い
+slowly,ゆっくりと
+small,小さな
+smart,賢い
+smile,ほほえむ
+snow,雪
+so,だから・そんなに
+soccer,サッカー
+some,いくつかの
+someone,だれか
+something,何か
+sometimes,時々
+son,息子
+soon,すぐに
+sorry,ごめんなさい
+soup,スープ
+south,南
+speak,話す
+sport,スポーツ
+spring,春
+stamp,切手
+stand,立つ
+star,星
+start,始める
+station,駅
+stay,滞在する
+stop,止まる
+store,店
+strong,強い
+student,学生
+study,勉強する
+subject,科目
+summer,夏
+sun,太陽
+Sunday,日曜日
+supper,夕食
+sure,もちろん・確信して
+swim,泳ぐ
+table,テーブル
+take,取る・乗る
+talk,話す
+tall,背の高い
+tape,テープ
+tea,お茶
+teach,教える
+teacher,先生
+tell,話す・教える
 ten,10
-eleven,11
+tennis,テニス
+test,テスト
+textbook,教科書
+than,～よりも
+thank,感謝する
+that,あれ・その
+the,その
+their,彼らの
+theirs,彼らのもの
+them,彼らを
+themselves,彼ら自身
+then,その時
+there,そこに
+these,これら
+they,彼らは
+thing,もの・こと
+think,思う・考える
+third,3番目の
+thirsty,のどが渇いた
+thirteen,13
+thirty,30
+this,これ
+those,あれら
+three,3
+Thursday,木曜日
+time,時・回
+tired,疲れた
+to,～へ
+today,今日
+together,一緒に
+tomorrow,明日
+too,～もまた・～すぎる
+touch,触る
+town,町
+train,電車
+tree,木
+true,本当の
+try,試す
+Tuesday,火曜日
+turn,曲がる・回す
+TV,テレビ
 twelve,12
 twenty,20
-thirty,30
-hundred,100
-red,赤
-blue,青
-yellow,黄
-green,緑
-black,黒
-white,白
-brown,茶色
-pink,ピンク`.split('\n').filter(l => l.trim());
+two,2
+uncle,おじ
+under,～の下に
+understand,理解する
+up,上へ
+us,私たちを
+use,使う
+usually,たいてい
+very,非常に
+village,村
+visit,訪問する
+wait,待つ
+walk,歩く
+wall,壁
+want,欲しい
+warm,暖かい
+wash,洗う
+watch,見る・腕時計
+water,水
+way,道・方法
+we,私たちは
+wear,着ている
+weather,天気
+Wednesday,水曜日
+week,週
+weekend,週末
+welcome,ようこそ
+well,よく・上手に
+west,西
+what,何
+when,いつ
+where,どこ
+which,どちら
+white,白い
+who,だれ
+whose,だれの
+why,なぜ
+will,～でしょう
+window,窓
+winter,冬
+with,～と一緒に
+woman,女性
+wonderful,すばらしい
+work,仕事・働く
+world,世界
+worry,心配する
+write,書く
+yard,庭
+year,年
+yellow,黄色い
+yes,はい
+yesterday,昨日
+yet,まだ
+you,あなた(たち)は
+young,若い
+your,あなた(たち)の
+yours,あなた(たち)のもの
+yourself,あなた自身
+`.trim().split('\n').filter(l => l.trim());
 
     const allEnWords = rawVocab.map(line => line.split(',')[0]);
     window.quizSets = [];
@@ -514,10 +802,10 @@ pink,ピンク`.split('\n').filter(l => l.trim());
     window.App = {
         sets: window.quizSets, setIdx: 0, qIdx: 0, okCount: 0, currentScreen: 'map',
         synth: window.speechSynthesis, voices: [], audioCtx: null, isFanfarePlayed: false,
-        finalSet: null, // ★最終テスト用のデータ
+        finalSet: null, 
 
         start() {
-            const saved = localStorage.getItem('sugoroku_eng_v5');
+            const saved = localStorage.getItem('sugoroku_eng_v6'); // データキーを変更
             this.progress = saved ? JSON.parse(saved) : Array(this.sets.length).fill(0);
             this.drawMap();
             if (this.synth) { const loadV = () => { this.voices = this.synth.getVoices(); }; loadV(); if (this.synth.onvoiceschanged !== undefined) this.synth.onvoiceschanged = loadV; }
@@ -571,11 +859,10 @@ pink,ピンク`.split('\n').filter(l => l.trim());
             // 全ステージクリア判定
             const allCleared = this.progress.every(p => p === 100);
             
-            // ★ GOALノードの作成 (全クリアしたら最終テストが開始できる)
             const goal = document.createElement('div');
             goal.className = `node goal ${allCleared ? 'active' : ''}`; goal.innerText = 'GOAL!';
             if (allCleared) {
-                goal.onclick = () => this.initFinalTest(); // 最終テスト発動！
+                goal.onclick = () => this.initFinalTest(); 
             }
             container.appendChild(goal);
             
@@ -588,7 +875,6 @@ pink,ピンク`.split('\n').filter(l => l.trim());
             }
         },
 
-        // ★ 最終テスト（ランダム50問）の初期化
         initFinalTest() {
             this.setIdx = 'final'; 
             this.currentScreen = 'intro';
@@ -647,7 +933,6 @@ pink,ピンク`.split('\n').filter(l => l.trim());
             if (ok) this.okCount++; 
             this.playSound(ok);
             
-            // 自動で一度読み上げる
             setTimeout(() => this.speak(speakSentence, null, true), 300);
 
             document.getElementById('quiz-screen').style.display = 'none'; 
@@ -660,7 +945,6 @@ pink,ピンク`.split('\n').filter(l => l.trim());
             document.getElementById('expl-q-review').innerHTML = rev; 
             document.getElementById('expl-ans').innerText = ans;
             
-            // ★ 手動読み上げボタンにイベントをセット
             const speakBtn = document.getElementById('expl-speak-btn');
             speakBtn.onclick = (e) => this.speak(speakSentence, e.currentTarget, true);
         },
@@ -682,12 +966,11 @@ pink,ピンク`.split('\n').filter(l => l.trim());
             
             if (!isFinal) {
                 this.progress[this.setIdx] = Math.max(this.progress[this.setIdx], rate);
-                localStorage.setItem('sugoroku_eng_v5', JSON.stringify(this.progress));
+                localStorage.setItem('sugoroku_eng_v6', JSON.stringify(this.progress));
             }
 
             document.querySelectorAll('.screen').forEach(s => s.style.display = 'none'); 
 
-            // ★ 最終テストで100%なら真のゴールへ
             if (isFinal && rate === 100) {
                 document.getElementById('goal-screen').style.display = 'flex';
                 this.playFanfare();
@@ -695,7 +978,6 @@ pink,ピンク`.split('\n').filter(l => l.trim());
                 return;
             }
 
-            // 通常の結果画面
             document.getElementById('result-screen').style.display = 'flex';
             document.getElementById('res-stats').innerText = `${this.okCount} / ${tot} 問正解 (${rate}%)`;
             
@@ -732,7 +1014,7 @@ pink,ピンク`.split('\n').filter(l => l.trim());
             else if(m==="3"){if(confirm("ほんまに全部リセットするで？")){this.progress=Array(max).fill(0);this.save();}} 
             else if(m==="all"){this.progress=Array(max).fill(100);this.save();} 
         },
-        save() { localStorage.setItem('sugoroku_eng_v5', JSON.stringify(this.progress)); location.reload(); }
+        save() { localStorage.setItem('sugoroku_eng_v6', JSON.stringify(this.progress)); location.reload(); }
     };
 
     window.onload = () => window.App.start();
