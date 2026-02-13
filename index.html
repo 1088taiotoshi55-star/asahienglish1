@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>朝陽専用英単語ナビ！</title>
+    <style>
+        :root { --primary: #0984e3; --locked: #747d8c; --success: #00b894; --selected: #fff9db; --accent: #fdcb6e; }
+        body { margin: 0; font-family: sans-serif; overflow: hidden; background: #000; color: white; -webkit-tap-highlight-color: transparent; }
+        
+        /* 背景画像の設定 */
+        #bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: url('background.jpg') no-repeat center center; background-size: cover; z-index: -1; filter: brightness(0.4); background-color: #1e272e; }
+        
+        #menu-screen { height: 100vh; overflow-y: auto; padding: 20px; box-sizing: border-box; position: relative; }
+        
+        .asahi-header { text-align: center; padding: 30px 0 10px 0; }
+        .main-title { font-size: 32px; font-weight: bold; color: #74b9ff; text-shadow: 2px 2px 10px rgba(116,185,255,0.5), -1px -1px 0 #000; margin-bottom: 5px; }
+        .sub-title { font-size: 14px; color: #fff; letter-spacing: 1px; font-weight: bold; opacity: 0.9; }
+
+        .screen { display: none; height: 100vh; background: rgba(255,255,255,0.95); flex-direction: column; align-items: center; justify-content: flex-start; padding: 15px; color: #333; box-sizing: border-box; overflow-y: auto; }
+        .path { display: flex; flex-direction: column-reverse; align-items: center; gap: 40px; padding: 40px 0 100px 0; }
+        .node { width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; position: relative; box-shadow: 0 5px 15px rgba(0,0,0,0.5); border: 4px solid white; transition: 0.2s; background: var(--locked); }
+        .node.active { background: linear-gradient(135deg, #74b9ff, #0984e3); cursor: pointer; }
+        
+        /* GOALマスのデザイン */
+        .node.goal { background: #747d8c; color: white; width: 100px; height: 100px; border-color: #eee; font-size: 20px; opacity: 0.5; }
+        .node.goal.active { background: linear-gradient(45deg, #ff4757, #ff6b81, gold); color: white; border-color: gold; opacity: 1; animation: glow 1.5s infinite; cursor: pointer; }
+        @keyframes glow { 0%, 100% { box-shadow: 0 0 5px gold; } 50% { box-shadow: 0 0 25px orange; } }
+        
+        .version-info { position: fixed; top: 10px; left: 10px; font-size: 10px; color: rgba(255, 255, 255, 0.3); z-index: 100; pointer-events: none; }
+        .btn-admin { position: fixed; bottom: 5px; left: 5px; font-size: 10px; padding: 5px 10px; background: rgba(0,0,0,0.1); color: rgba(255,255,255,0.2); border: none; border-radius: 5px; cursor: pointer; z-index: 50; }
+        .nav-footer { position: fixed; bottom: 20px; width: 100%; display: none; justify-content: space-between; padding: 0 20px; box-sizing: border-box; z-index: 3000; pointer-events: none; }
+        .nav-footer button { pointer-events: auto; width: 60px; height: 60px; border-radius: 50%; border: 3px solid white; font-weight: bold; font-size: 14px; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.3); color: white; }
+        .btn-back { background: #546e7a; }
+        .btn-quit { background: #ff4757; font-size: 20px !important; }
+        .card { width: 100%; max-width: 500px; background: #fff; padding: 20px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); margin: 20px 0 80px 0; max-height: 85vh; overflow-y: auto; }
+        
+        .q-container { border: 2px solid #eee; border-radius: 12px; padding: 15px; margin-bottom: 15px; text-align: center; }
+        .q-container.active { border-color: var(--primary); background: #f0f8ff; }
+        .q-part { font-size: 22px; font-weight: bold; color: #333; line-height: 1.4; }
+        
+        .btn-speak { width: 40px; height: 40px; border-radius: 50%; border: 2px solid #ddd; background: #fff; cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; }
+        .btn-speak.active { background: var(--accent); animation: speaking 1s infinite; }
+        @keyframes speaking { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+        
+        .choices-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 15px; }
+        .choice-item { display: flex; align-items: center; gap: 4px; height: 55px; }
+        .btn-word { flex: 1; height: 100%; font-size: 18px; border: 2px solid #ddd; border-radius: 10px; background: white; cursor: pointer; font-weight: bold; font-family: 'Comic Sans MS', sans-serif; }
+        .btn-next-large { width: 100%; padding: 22px; margin-top: 15px; border: none; border-radius: 40px; font-size: 22px; font-weight: bold; cursor: pointer; color: white; background: var(--success); }
+        .btn-speak-small { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #ddd; background: #f9f9f9; cursor: pointer; font-size: 14px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+        
+        #goal-screen { background: #000; color: gold; display: none; flex-direction: column; align-items: center; padding: 0; overflow-y: auto; }
+        .goal-text-box { padding: 30px 20px; text-align: center; line-height: 1.8; }
+        .goal-msg-title { font-size: 32px; font-weight: bold; margin-bottom: 20px; color: #fff; text-shadow: 0 0 10px gold; }
+        .goal-msg-body { font-size: 18px; color: #eee; text-align: left; }
+    </style>
+</head>
+<body onclick="window.App.initAudio()">
+<div id="bg"></div>
+<div id="menu-screen">
+    <div class="version-info">English Ver 5.0 (最終テスト・読み上げ対応版)</div>
+    <div class="asahi-header">
+        <div class="main-title">朝陽専用英単語ナビ！</div>
+        <div class="sub-title">中1英単語 完全制覇を目指せ！</div>
+    </div>
+    <div class="path" id="game-path"></div>
+    <button class="btn-admin" onclick="window.App.adminMenu()">管理</button>
+</div>
+
+<div id="nav-footer" class="nav-footer">
+    <button class="btn-back" onclick="window.App.handleBack()">戻る</button>
+    <button class="btn-quit" onclick="window.App.handleQuit()">×</button>
+</div>
+
+<div id="intro-screen" class="screen">
+    <div class="card" style="text-align:center;">
+        <h2 id="intro-title" style="color:var(--primary);"></h2>
+        <div id="intro-msg" style="padding:20px; font-size:18px; white-space:pre-line;"></div>
+        <button class="btn-next-large" style="background:var(--primary);" onclick="window.App.startQuiz()">挑戦するで！</button>
+    </div>
+</div>
+
+<div id="quiz-screen" class="screen"><div class="card" id="quiz-card"></div></div>
+
+<div id="expl-screen" class="screen">
+    <h1 id="expl-title"></h1>
+    <div class="card" style="text-align:center;">
+        <div id="expl-q-review" style="text-align:left; margin-bottom:10px;"></div>
+        
+        <button id="expl-speak-btn" class="btn-speak" style="margin: 0 auto 15px auto; width: auto; padding: 0 20px; border-radius: 20px; font-size: 16px; font-weight: bold; background: #fffde7; border-color: #fbc02d;">
+            🔊 英文を読み上げる
+        </button>
+
+        <p style="color:#666; font-weight:bold; margin: 5px 0;">正しい答えや！</p>
+        <div id="expl-ans" style="background:#f0f7ff; padding:12px; border-radius:10px; font-size:28px; color:blue; font-weight:bold; border:2px solid #bcd; font-family:'Comic Sans MS', sans-serif;"></div>
+        
+        <button class="btn-next-large" onclick="window.App.next()">次へ進む</button>
+    </div>
+</div>
+
+<div id="result-screen" class="screen">
+    <h1 style="margin-top:20px;">結果発表</h1>
+    <div class="card" style="text-align:center; margin-bottom: 40px;">
+        <div id="res-stats" style="font-size:26px; margin-bottom:15px; font-weight:bold;"></div>
+        <div id="res-comment" style="padding:15px; background:#fffef0; border:2px dashed var(--primary); border-radius:10px; margin-bottom:15px; font-size:18px;"></div>
+        <button class="btn-next-large" style="background:var(--primary); margin-top:10px;" onclick="location.reload()">すごろくに戻る</button>
+    </div>
+</div>
+
+<div id="goal-screen">
+    <div class="goal-text-box">
+        <div class="goal-msg-title">🎊 完全制覇！おめでとう！ 🎊</div>
+        <div class="goal-msg-body">
+            最終テスト50問も完璧にクリアしたな！本当に、本当にすごい！<br><br>
+            最初は難しかった単語も、今では朝陽の確かな力になっているで。<br>
+            この「すごろく」を最後まで走り抜けた君なら、どんな英語の壁も乗り越えられる！<br><br>
+            これからも自信を持って、新しい世界へ羽ばたいていこう！<br><br>
+            感動をありがとう！朝陽は最高や！✨
+        </div>
+        <button class="btn-next-large" style="background:linear-gradient(to right, #0984e3, #74b9ff); margin-top:40px;" onclick="location.reload()">もう一度一覧を見る</button>
+    </div>
+</div>
+
+<script>
+    window.commonRender = function(card, data) {
+        card.innerHTML = ""; 
+        const isFinal = (window.App.setIdx === 'final');
+        const set = isFinal ? window.App.finalSet : window.App.sets[window.App.setIdx];
+        
+        const infoText = data.sentence ? "○ 空欄に当てはまる英単語を選べ" : "○ 日本語に合う英単語を選べ";
+        const readText = data.sentence ? data.sentence.replace('（　）', 'blank') : data.q;
+
+        const info = document.createElement('div'); 
+        info.style.cssText = "background:#333;color:gold;padding:10px;border-radius:8px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;";
+        info.innerHTML = `<span>${infoText}（${window.App.qIdx + 1}/${set.questions.length}）</span><button class="btn-speak" style="width:30px;height:30px;font-size:14px;">🔊</button>`;
+        info.querySelector('.btn-speak').onclick = (e) => window.App.speak(readText, e.currentTarget, !!data.sentence); 
+        card.appendChild(info);
+        
+        const qBox = document.createElement('div');
+        qBox.className = "q-container active";
+        
+        // 問題文の表示
+        if (data.sentence) {
+            let sentenceHtml = `<div style="font-size: 13px; color: #666; margin-bottom: 5px; font-weight: normal; text-align: left;">単語の意味：${data.q}</div>`;
+            if (data.ja_sentence) {
+                sentenceHtml += `<div style="font-size: 16px; color: #111; margin-bottom: 12px; font-weight: bold; text-align: left; border-left: 3px solid #ff7675; padding-left: 8px;">${data.ja_sentence}</div>`;
+            }
+            sentenceHtml += `<div class="q-part" style="font-family:'Comic Sans MS', sans-serif;">${data.sentence}</div>`;
+            qBox.innerHTML = sentenceHtml;
+        } else {
+            qBox.innerHTML = `<div class="q-part">${data.q}</div>`;
+        }
+        card.appendChild(qBox);
+
+        const grid = document.createElement('div'); 
+        grid.className = 'choices-grid';
+        const displayChoices = [...data.choices].sort(() => Math.random() - 0.5);
+
+        displayChoices.forEach((word) => {
+            const item = document.createElement('div'); 
+            item.className = 'choice-item';
+            
+            const bWord = document.createElement('button'); 
+            bWord.className = 'btn-word'; 
+            bWord.innerText = word;
+            
+            bWord.onclick = () => {
+                window.App.stopSpeech(); 
+                const ok = (word === data.ans);
+                
+                const completedSentence = data.sentence ? data.sentence.replace('（　）', `<span style="color:var(--primary);text-decoration:underline;">${data.ans}</span>`) : null;
+                const speakSentence = data.sentence ? data.sentence.replace('（　）', ` ${data.ans} `) : data.ans;
+
+                // 正解発表画面の表示
+                let html = `<div style="border-left:5px solid var(--success);background:#f9fff9;padding:10px;margin-top:15px;border-radius:0 8px 8px 0; text-align: left;">`;
+                if (data.sentence) {
+                    html += `<div style="margin-bottom:10px;font-size:22px;font-family:'Comic Sans MS', sans-serif; text-align: center;"><b>${completedSentence}</b></div>`;
+                    if (data.ja_sentence) {
+                        html += `<div style="font-size:15px;color:#333;margin-bottom:5px;"><b>訳：</b>${data.ja_sentence}</div>`;
+                    }
+                    html += `<div style="font-size:13px;color:#666;">（単語：${data.q}）</div>`;
+                } else {
+                    html += `<div style="margin-bottom:8px;font-size:18px;">問題：<b>${data.q}</b></div>`;
+                }
+                html += `</div>`;
+                
+                window.App.check(ok, data.ans, html, speakSentence);
+            };
+            
+            const bSpk = document.createElement('button'); 
+            bSpk.className = 'btn-speak-small'; 
+            bSpk.innerHTML = '🔊';
+            bSpk.onclick = (e) => { e.stopPropagation(); window.App.speak(word, bSpk, true); };
+            
+            item.appendChild(bWord); 
+            item.appendChild(bSpk); 
+            grid.appendChild(item);
+        }); 
+        card.appendChild(grid);
+    };
+
+    // ★ 英単語リスト (「英単語,単語の意味,例文(空欄),例文の和訳」)
+    const rawVocab = `I,私（は・が）,（　） am a junior high school student.,私は中学生です。
+my,私の,This is （　） book.,これは私の本です。
+me,私を（に）
+mine,私のもの,That pen is （　）.,あのペンは私のものです。
+you,あなた（は・が）,Are （　） a teacher?,あなたは先生ですか？
+your,あなたの,Is this （　） dog?,これはあなたの犬ですか？
+he,彼（は・が）
+his,彼の
+him,彼を（に）
+she,彼女（は・が）
+her,彼女の/彼女を
+we,私たち（は・が）,（　） play soccer every day.,私たちは毎日サッカーをします。
+our,私たちの
+us,私たちを（に）
+they,彼ら（は・が）
+their,彼らの
+them,彼らを（に）
+it,それ（は・が）,What is （　）?,それは何ですか？
+its,その
+am,～である（Iと共に）
+are,～である（you,we,they等と共に）
+is,～である（he,she,it等と共に）
+do,する,I （　） my homework.,私は宿題をします。
+does,する（he,she,it等と共に）
+did,した（do,doesの過去形）
+have,持っている/食べる,I （　） two pens.,私はペンを2本持っています。
+has,持っている（he,she等と共に）
+play,する/遊ぶ,Let's （　） baseball.,野球をしましょう。
+like,好む/好きである,I （　） apples.,私はりんごが好きです。
+want,欲しい,I （　） a new bike.,私は新しい自転車が欲しいです。
+know,知っている
+think,考える/思う
+look,見る/～に見える
+see,見える/会う
+watch,（動くものを）見る,I （　） TV after dinner.,私は夕食後にテレビを見ます。
+listen,聴く
+hear,聞こえる
+speak,話す（言語などを）,I can （　） English.,私は英語を話せます。
+say,言う
+tell,伝える/教える
+talk,話す/しゃべる
+walk,歩く
+run,走る
+swim,泳ぐ
+fly,飛ぶ
+read,読む,I （　） a book every night.,私は毎晩本を読みます。
+write,書く
+study,勉強する,I （　） math hard.,私は数学を一生懸命勉強します。
+learn,学ぶ
+make,作る,My mother can （　） a cake.,私の母はケーキを作ることができます。
+use,使う
+get,手に入れる/着く
+take,取る/乗る
+give,与える
+help,助ける/手伝う,Please （　） me.,私を助けてください。
+eat,食べる,I （　） breakfast at 7:00.,私は7時に朝食を食べます。
+drink,飲む
+sleep,眠る
+go,行く,I （　） to school.,私は学校へ行きます。
+come,来る,Please （　） here.,ここに来てください。
+start,始める
+finish,終える
+stand,立つ
+sit,座る
+buy,買う
+sell,売る
+live,住む/生きる,I （　） in Tokyo.,私は東京に住んでいます。
+visit,訪れる
+enjoy,楽しむ
+meet,会う
+find,見つける
+need,必要とする
+try,試す/努力する
+wash,洗う
+clean,掃除する
+cook,料理する
+wait,待つ
+stop,止まる/止める
+open,開ける
+close,閉じる
+school,学校
+student,生徒,I am a （　）.,私は生徒です。
+teacher,先生
+class,授業/クラス
+English,英語
+math,数学
+science,理科
+history,歴史
+music,音楽
+art,美術
+book,本
+notebook,ノート
+pen,ペン
+pencil,鉛筆
+desk,机
+chair,椅子
+bag,かばん
+family,家族
+father,父
+mother,母
+brother,兄/弟
+sister,姉/妹
+grandfather,祖父
+grandmother,祖母
+uncle,おじ
+aunt,おば
+cousin,いとこ
+friend,友達,He is my good （　）.,彼は私の良い友達です。
+boy,男の子
+girl,女の子
+man,男性
+woman,女性
+child,子ども
+people,人々
+dog,犬,I have a cute （　）.,私はかわいい犬を飼っています。
+cat,猫
+bird,鳥
+fish,魚
+animal,動物
+apple,りんご
+orange,オレンジ
+banana,バナナ
+food,食べ物
+water,水,Please give me some （　）.,私に水をいくらかください。
+tea,お茶
+milk,牛乳
+coffee,コーヒー
+juice,ジュース
+cake,ケーキ
+bread,パン
+rice,ご飯/米
+meat,肉
+egg,卵
+breakfast,朝食
+lunch,昼食
+dinner,夕食
+time,時間,What （　） is it?,何時ですか？
+morning,朝/午前,Good （　）.,おはようございます。
+afternoon,午後
+evening,夕方
+night,夜
+today,今日
+tomorrow,明日
+yesterday,昨日
+day,日
+week,週
+month,月
+year,年
+spring,春
+summer,夏
+fall,秋
+winter,冬
+Sunday,日曜日
+Monday,月曜日
+Tuesday,火曜日
+Wednesday,水曜日
+Thursday,木曜日
+Friday,金曜日
+Saturday,土曜日
+January,1月
+February,2月
+March,3月
+April,4月
+May,5月
+June,6月
+July,7月
+August,8月
+September,9月
+October,10月
+November,11月
+December,12月
+sun,太陽
+moon,月（天体）
+star,星
+sky,空
+tree,木
+flower,花
+sea,海
+mountain,山
+river,川
+city,市/都市
+town,町
+country,国/田舎
+world,世界
+park,公園,Let's go to the （　）.,公園に行きましょう。
+station,駅
+hospital,病院
+library,図書館
+house,家
+room,部屋
+car,車
+bus,バス
+train,電車
+bike,自転車
+good,良い
+bad,悪い
+big,大きい
+small,小さい
+tall,背が高い
+short,短い/背が低い
+long,長い
+new,新しい
+old,古い/年をとった
+hot,熱い/暑い,It is very （　） today.,今日はとても暑いです。
+cold,冷たい/寒い
+warm,暖かい
+cool,涼しい/かっこいい
+happy,幸せな/嬉しい,I am very （　）.,私はとても幸せです。
+sad,悲しい
+angry,怒っている
+tired,疲れた
+hungry,空腹の
+thirsty,喉が渇いた
+beautiful,美しい
+cute,かわいい
+nice,素敵な,Have a （　） day!,素敵な一日を！
+great,素晴らしい
+interesting,面白い
+easy,簡単な
+difficult,難しい
+right,正しい/右
+left,左
+fast,速い
+slow,遅い
+high,高い（位置が）
+low,低い
+early,早い
+late,遅い
+all,すべての
+many,たくさんの（数）
+much,たくさんの（量）
+some,いくつかの
+any,いくつかの（疑問・否定）
+what,何,（　） is this?,これは何ですか？
+who,誰,（　） is he?,彼は誰ですか？
+where,どこ,（　） are you from?,あなたはどこの出身ですか？
+when,いつ,（　） is your birthday?,あなたの誕生日はいつですか？
+why,なぜ
+how,どのように/どれくらい
+which,どちら
+whose,誰の
+here,ここ
+there,そこ
+now,今
+then,その時
+very,とても
+always,いつも
+often,よく
+sometimes,時々
+never,決して～ない
+yes,はい
+no,いいえ
+hello,こんにちは
+goodbye,さようなら
+please,どうか
+sorry,ごめんなさい,I am （　）.,ごめんなさい。
+thank,感謝する,（　） you very much.,どうもありがとうございます。
+one,1
+two,2
+three,3
+four,4
+five,5
+six,6
+seven,7
+eight,8
+nine,9
+ten,10
+eleven,11
+twelve,12
+twenty,20
+thirty,30
+hundred,100
+red,赤
+blue,青
+yellow,黄
+green,緑
+black,黒
+white,白
+brown,茶色
+pink,ピンク`.split('\n').filter(l => l.trim());
+
+    const allEnWords = rawVocab.map(line => line.split(',')[0]);
+    window.quizSets = [];
+    let currentSet = [];
+    let setCounter = 1;
+
+    rawVocab.forEach((line, index) => {
+        const parts = line.split(',');
+        const en = parts[0];
+        const ja = parts[1];
+        const sentence = parts[2] || null; 
+        const ja_sentence = parts[3] || null; 
+        
+        let choices = [en];
+        while(choices.length < 8) {
+            let randEn = allEnWords[Math.floor(Math.random() * allEnWords.length)];
+            if(!choices.includes(randEn)) choices.push(randEn);
+        }
+        
+        currentSet.push({ q: ja, ans: en, choices: choices, sentence: sentence, ja_sentence: ja_sentence, render: window.commonRender });
+
+        if(currentSet.length === 20 || index === rawVocab.length - 1) {
+            window.quizSets.push({
+                title: `中1英単語 ステップ${setCounter}`,
+                questions: currentSet
+            });
+            currentSet = [];
+            setCounter++;
+        }
+    });
+
+    window.App = {
+        sets: window.quizSets, setIdx: 0, qIdx: 0, okCount: 0, currentScreen: 'map',
+        synth: window.speechSynthesis, voices: [], audioCtx: null, isFanfarePlayed: false,
+        finalSet: null, // ★最終テスト用のデータ
+
+        start() {
+            const saved = localStorage.getItem('sugoroku_eng_v5');
+            this.progress = saved ? JSON.parse(saved) : Array(this.sets.length).fill(0);
+            this.drawMap();
+            if (this.synth) { const loadV = () => { this.voices = this.synth.getVoices(); }; loadV(); if (this.synth.onvoiceschanged !== undefined) this.synth.onvoiceschanged = loadV; }
+        },
+        initAudio() { 
+            if (!this.audioCtx) {
+                this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (!this.isFanfarePlayed) { this.playFanfare(); this.isFanfarePlayed = true; }
+            }
+            if (this.audioCtx.state === 'suspended') this.audioCtx.resume(); 
+            if (this.synth) this.synth.speak(new SpeechSynthesisUtterance("")); 
+        },
+        playFanfare() {
+            const notes = [523.25, 659.25, 783.99, 1046.50]; 
+            notes.forEach((freq, i) => {
+                const o = this.audioCtx.createOscillator(); const g = this.audioCtx.createGain();
+                o.type = 'triangle'; o.connect(g); g.connect(this.audioCtx.destination);
+                const start = this.audioCtx.currentTime + (i * 0.15);
+                o.frequency.setValueAtTime(freq, start);
+                g.gain.setValueAtTime(0, start);
+                g.gain.linearRampToValueAtTime(0.2, start + 0.05);
+                g.gain.linearRampToValueAtTime(0, start + 0.4);
+                o.start(start); o.stop(start + 0.5);
+            });
+        },
+        speak(t, b, isEnglish = false) {
+            if (!this.synth) return; 
+            this.synth.cancel(); document.querySelectorAll('.btn-speak, .btn-speak-small').forEach(x => x.classList.remove('active'));
+            setTimeout(() => {
+                const u = new SpeechSynthesisUtterance(t);
+                if (isEnglish) {
+                    u.lang = 'en-US'; 
+                    const en = this.voices.find(v => v.lang.includes('en')); 
+                    if (en) u.voice = en;
+                } else {
+                    u.lang = 'ja-JP'; 
+                    const ja = this.voices.find(v => v.lang.includes('ja')); 
+                    if (ja) u.voice = ja;
+                }
+                if(b) { u.onstart = () => b.classList.add('active'); u.onend = () => b.classList.remove('active'); } 
+                this.synth.speak(u);
+            }, 10);
+        },
+        stopSpeech() { if (this.synth) this.synth.cancel(); document.querySelectorAll('.btn-speak, .btn-speak-small').forEach(x => x.classList.remove('active')); },
+        
+        drawMap() {
+            this.currentScreen = 'map'; document.getElementById('nav-footer').style.display = 'none'; 
+            document.getElementById('menu-screen').style.display = 'block'; document.getElementById('goal-screen').style.display = 'none';
+            const container = document.getElementById('game-path'); container.innerHTML = '';
+            
+            // 全ステージクリア判定
+            const allCleared = this.progress.every(p => p === 100);
+            
+            // ★ GOALノードの作成 (全クリアしたら最終テストが開始できる)
+            const goal = document.createElement('div');
+            goal.className = `node goal ${allCleared ? 'active' : ''}`; goal.innerText = 'GOAL!';
+            if (allCleared) {
+                goal.onclick = () => this.initFinalTest(); // 最終テスト発動！
+            }
+            container.appendChild(goal);
+            
+            for (let i = this.sets.length - 1; i >= 0; i--) {
+                const node = document.createElement('div'); 
+                const unlocked = (i === 0 || this.progress[i-1] === 100);
+                node.className = `node ${unlocked ? 'active' : 'locked'}`; node.style.transform = `translateX(${Math.sin(i * 1.2) * 60}px)`;
+                node.innerHTML = `<span>${i+1}</span>` + (this.progress[i] > 0 ? `<div style="position:absolute; top:-22px; font-size:11px; color:white; width:100%; text-align:center;">${this.progress[i]}%</div>` : "");
+                if (unlocked && this.sets[i]) node.onclick = () => this.initSet(i); container.appendChild(node);
+            }
+        },
+
+        // ★ 最終テスト（ランダム50問）の初期化
+        initFinalTest() {
+            this.setIdx = 'final'; 
+            this.currentScreen = 'intro';
+            
+            // 全単語からランダムに50問選出
+            let shuffledVocab = [...rawVocab].sort(() => Math.random() - 0.5).slice(0, 50);
+            let finalQuestions = [];
+            
+            shuffledVocab.forEach(line => {
+                const parts = line.split(',');
+                const en = parts[0];
+                const ja = parts[1];
+                const sentence = parts[2] || null; 
+                const ja_sentence = parts[3] || null; 
+                
+                let choices = [en];
+                while(choices.length < 8) {
+                    let randEn = allEnWords[Math.floor(Math.random() * allEnWords.length)];
+                    if(!choices.includes(randEn)) choices.push(randEn);
+                }
+                finalQuestions.push({ q: ja, ans: en, choices: choices, sentence: sentence, ja_sentence: ja_sentence, render: window.commonRender });
+            });
+            
+            this.finalSet = { title: "🔥 最終試験：ランダム50問 🔥", questions: finalQuestions };
+            
+            document.getElementById('nav-footer').style.display = 'flex';
+            document.getElementById('menu-screen').style.display = 'none'; 
+            document.querySelectorAll('.screen').forEach(s => s.style.display = 'none');
+            document.getElementById('intro-screen').style.display = 'flex'; 
+            document.getElementById('intro-title').innerText = this.finalSet.title;
+            document.getElementById('intro-msg').innerText = `全マス制覇おめでとう！\n最後に総復習として、ランダムで50問出題するで。\nこれを完全正解（100%）したら、真のクリアや！`;
+        },
+
+        initSet(idx) {
+            this.setIdx = idx; this.currentScreen = 'intro'; document.getElementById('nav-footer').style.display = 'flex';
+            document.getElementById('menu-screen').style.display = 'none'; document.querySelectorAll('.screen').forEach(s => s.style.display = 'none');
+            document.getElementById('intro-screen').style.display = 'flex'; document.getElementById('intro-title').innerText = this.sets[idx].title;
+            document.getElementById('intro-msg').innerText = `全部で${this.sets[idx].questions.length}問や！\n完全正解（100%）で次のマスに進めるで！`;
+        },
+
+        startQuiz() { this.qIdx = 0; this.okCount = 0; this.ask(); },
+        
+        ask() {
+            this.currentScreen = 'quiz'; 
+            const isFinal = (this.setIdx === 'final');
+            const targetSet = isFinal ? this.finalSet : this.sets[this.setIdx];
+            const q = targetSet.questions[this.qIdx];
+            
+            document.querySelectorAll('.screen').forEach(s => s.style.display = 'none'); 
+            document.getElementById('quiz-screen').style.display = 'flex';
+            q.render(document.getElementById('quiz-card'), q);
+        },
+
+        check(ok, ans, rev, speakSentence) {
+            this.currentScreen = 'expl'; 
+            if (ok) this.okCount++; 
+            this.playSound(ok);
+            
+            // 自動で一度読み上げる
+            setTimeout(() => this.speak(speakSentence, null, true), 300);
+
+            document.getElementById('quiz-screen').style.display = 'none'; 
+            document.getElementById('expl-screen').style.display = 'flex';
+            
+            const t = document.getElementById('expl-title'); 
+            t.innerText = ok ? "⭕️ 正解や！" : "❌ あかん！"; 
+            t.style.color = ok ? "red" : "blue";
+            
+            document.getElementById('expl-q-review').innerHTML = rev; 
+            document.getElementById('expl-ans').innerText = ans;
+            
+            // ★ 手動読み上げボタンにイベントをセット
+            const speakBtn = document.getElementById('expl-speak-btn');
+            speakBtn.onclick = (e) => this.speak(speakSentence, e.currentTarget, true);
+        },
+
+        next() { 
+            this.qIdx++; 
+            const isFinal = (this.setIdx === 'final');
+            const targetSet = isFinal ? this.finalSet : this.sets[this.setIdx];
+            if(this.qIdx < targetSet.questions.length) this.ask(); 
+            else this.finish(); 
+        },
+
+        finish() {
+            this.currentScreen = 'result'; 
+            const isFinal = (this.setIdx === 'final');
+            const targetSet = isFinal ? this.finalSet : this.sets[this.setIdx];
+            const tot = targetSet.questions.length;
+            const rate = Math.round((this.okCount / tot) * 100); 
+            
+            if (!isFinal) {
+                this.progress[this.setIdx] = Math.max(this.progress[this.setIdx], rate);
+                localStorage.setItem('sugoroku_eng_v5', JSON.stringify(this.progress));
+            }
+
+            document.querySelectorAll('.screen').forEach(s => s.style.display = 'none'); 
+
+            // ★ 最終テストで100%なら真のゴールへ
+            if (isFinal && rate === 100) {
+                document.getElementById('goal-screen').style.display = 'flex';
+                this.playFanfare();
+                document.getElementById('nav-footer').style.display = 'none'; 
+                return;
+            }
+
+            // 通常の結果画面
+            document.getElementById('result-screen').style.display = 'flex';
+            document.getElementById('res-stats').innerText = `${this.okCount} / ${tot} 問正解 (${rate}%)`;
+            
+            const comment = document.getElementById('res-comment');
+            if (rate === 100 && !isFinal) {
+                comment.innerText = "完璧や！次のマスが解放されたで！";
+                comment.style.color = "red";
+                this.playFanfare();
+            } else {
+                comment.innerText = isFinal ? "惜しい！完全正解（50問）で真のクリアや！もう一回！" : "あともう少し！100%にならないと次には進めないで。もう一回チャレンジや！";
+                comment.style.color = "black";
+            }
+            document.getElementById('nav-footer').style.display = 'none'; 
+        },
+
+        handleBack() { 
+            this.stopSpeech(); 
+            if (this.currentScreen==='intro') this.drawMap(); 
+            else if (this.currentScreen==='quiz') { 
+                if (this.qIdx>0) { this.qIdx--; this.ask(); } 
+                else if (this.setIdx === 'final') this.drawMap();
+                else this.initSet(this.setIdx); 
+            } else if (this.currentScreen==='expl') this.ask(); 
+        },
+        handleQuit() { if(confirm("中断して一覧に戻るで？")) { this.stopSpeech(); location.reload(); } },
+        playSound(win) { try { if(!this.audioCtx) return; const o = this.audioCtx.createOscillator(); const g = this.audioCtx.createGain(); o.connect(g); g.connect(this.audioCtx.destination); if(win) { o.frequency.setValueAtTime(660, this.audioCtx.currentTime); o.frequency.setValueAtTime(880, this.audioCtx.currentTime+0.1); g.gain.setTargetAtTime(0.1, this.audioCtx.currentTime, 0.1); o.start(); o.stop(this.audioCtx.currentTime+0.3); } else { o.type='sawtooth'; o.frequency.setValueAtTime(100, this.audioCtx.currentTime); g.gain.setTargetAtTime(0.2, this.audioCtx.currentTime, 0.1); o.start(); o.stop(this.audioCtx.currentTime+0.3); } } catch(e){} },
+        
+        adminMenu() { 
+            const pw = prompt("PW"); if(pw!=="1234")return; 
+            const m=prompt("1:指定完了 2:指定リセット 3:全リセット all:全完了"); 
+            const max = this.sets.length;
+            if(m==="1"){const n=parseInt(prompt(`1-${max}`));if(n>=1&&n<=max){this.progress[n-1]=100;this.save();}} 
+            else if(m==="2"){const n=parseInt(prompt(`1-${max}`));if(n>=1&&n<=max){this.progress[n-1]=0;this.save();}} 
+            else if(m==="3"){if(confirm("ほんまに全部リセットするで？")){this.progress=Array(max).fill(0);this.save();}} 
+            else if(m==="all"){this.progress=Array(max).fill(100);this.save();} 
+        },
+        save() { localStorage.setItem('sugoroku_eng_v5', JSON.stringify(this.progress)); location.reload(); }
+    };
+
+    window.onload = () => window.App.start();
+</script>
+</body>
+</html>
