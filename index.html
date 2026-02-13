@@ -8,7 +8,7 @@
         :root { --primary: #0984e3; --locked: #747d8c; --success: #00b894; --selected: #fff9db; --accent: #fdcb6e; }
         body { margin: 0; font-family: sans-serif; overflow: hidden; background: #000; color: white; -webkit-tap-highlight-color: transparent; }
         
-        /* 背景画像の設定: 同じフォルダに background.jpg を置いてください */
+        /* 背景画像の設定 */
         #bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: url('background.jpg') no-repeat center center; background-size: cover; z-index: -1; filter: brightness(0.4); background-color: #1e272e; }
         
         #menu-screen { height: 100vh; overflow-y: auto; padding: 20px; box-sizing: border-box; position: relative; }
@@ -39,6 +39,9 @@
         .q-container.active { border-color: var(--primary); background: #f0f8ff; }
         .q-part { font-size: 22px; font-weight: bold; color: #333; line-height: 1.4; }
         
+        /* ★ 単語の意味を目立たせるスタイル */
+        .word-meaning { font-size: 24px; font-weight: bold; color: #d63031; margin-bottom: 8px; }
+
         .btn-speak { width: 40px; height: 40px; border-radius: 50%; border: 2px solid #ddd; background: #fff; cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; }
         .btn-speak.active { background: var(--accent); animation: speaking 1s infinite; }
         @keyframes speaking { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
@@ -58,10 +61,10 @@
 <body onclick="window.App.initAudio()">
 <div id="bg"></div>
 <div id="menu-screen">
-    <div class="version-info">English Ver 6.0 (完全版)</div>
+    <div class="version-info">English Ver 7.1 (問題文強調版)</div>
     <div class="asahi-header">
         <div class="main-title">朝陽専用英単語ナビ！</div>
-        <div class="sub-title">中1英単語 完全制覇を目指せ！</div>
+        <div class="sub-title">中1英単語＆文法 完全制覇！</div>
     </div>
     <div class="path" id="game-path"></div>
     <button class="btn-admin" onclick="window.App.adminMenu()">管理</button>
@@ -139,16 +142,16 @@
         const qBox = document.createElement('div');
         qBox.className = "q-container active";
         
-        // 問題文の表示
+        // ★ 問題文の表示（「単語の意味」を強調表示）
         if (data.sentence) {
-            let sentenceHtml = `<div style="font-size: 13px; color: #666; margin-bottom: 5px; font-weight: normal; text-align: left;">単語の意味：${data.q}</div>`;
+            let sentenceHtml = `<div class="word-meaning">単語の意味：${data.q}</div>`;
             if (data.ja_sentence) {
-                sentenceHtml += `<div style="font-size: 16px; color: #111; margin-bottom: 12px; font-weight: bold; text-align: left; border-left: 3px solid #ff7675; padding-left: 8px;">${data.ja_sentence}</div>`;
+                sentenceHtml += `<div style="font-size: 16px; color: #111; margin-bottom: 12px; font-weight: bold; text-align: left; border-left: 3px solid #ff7675; padding-left: 8px;">訳：${data.ja_sentence}</div>`;
             }
             sentenceHtml += `<div class="q-part" style="font-family:'Comic Sans MS', sans-serif;">${data.sentence}</div>`;
             qBox.innerHTML = sentenceHtml;
         } else {
-            qBox.innerHTML = `<div class="q-part">${data.q}</div>`;
+            qBox.innerHTML = `<div class="q-part word-meaning">${data.q}</div>`;
         }
         card.appendChild(qBox);
 
@@ -178,9 +181,9 @@
                     if (data.ja_sentence) {
                         html += `<div style="font-size:15px;color:#333;margin-bottom:5px;"><b>訳：</b>${data.ja_sentence}</div>`;
                     }
-                    html += `<div style="font-size:13px;color:#666;">（単語：${data.q}）</div>`;
+                    html += `<div style="font-size:15px;color:#d63031;font-weight:bold;">（単語：${data.q}）</div>`;
                 } else {
-                    html += `<div style="margin-bottom:8px;font-size:18px;">問題：<b>${data.q}</b></div>`;
+                    html += `<div style="margin-bottom:8px;font-size:24px;color:#d63031;font-weight:bold;">問題：${data.q}</div>`;
                 }
                 html += `</div>`;
                 
@@ -199,35 +202,35 @@
         card.appendChild(grid);
     };
 
-    // ★ 英単語リスト (「英単語,単語の意味」) ※例文があるものは従来通り3,4番目に追加可能
+    // ★ 英単語リスト (「英単語,単語の意味,例文(空欄),例文の和訳」)
     const rawVocab = `
-a,1つの
-able,できる・有能な
-about,～について・およそ
-afternoon,午後
-again,再び
+a,1つの,I have ( ) pen.,私はペンを1本持っています。
+able,できる・有能な,I am ( ) to swim.,私は泳ぐことができます。
+about,～について・およそ,What is this story ( )?,この物語は何についてですか。
+afternoon,午後,Good ( ).,こんにちは。
+again,再び,Please say it ( ).,もう一度言ってください。
 age,年齢・時代
-ago,前
-all,すべての
+ago,前,He came here two days ( ).,彼は2日前にここへ来ました。
+all,すべての,That is ( ).,それは以上です(全部です)。
 already,すでに
-also,もまた
-always,いつも
-am,～である(Iの時)
-America,アメリカ合衆国
-an,1つの
-and,～と・そして
+also,もまた,He ( ) likes baseball.,彼もまた野球が好きです。
+always,いつも,I ( ) get up at six.,私はいつも6時に起きます。
+am,～である(Iの時),I ( ) a student.,私は学生です。
+America,アメリカ合衆国,I want to go to ( ).,私はアメリカへ行きたいです。
+an,1つの,I have ( ) apple.,私はリンゴを1つ持っています。
+and,～と・そして,You ( ) I are friends.,あなたと私は友達です。
 angry,怒った
 animal,動物
-answer,答える
-any,いくつかの(否定・疑問)
-apple,りんご
+answer,答える,Please ( ) the question.,その質問に答えてください。
+any,いくつかの(否定・疑問),Do you have ( ) pens?,あなたはペンをいくつか持っていますか。
+apple,りんご,I like ( )s.,私はりんごが好きです。
 April,4月
-are,～である(you/複数)
-arrive,到着する
+are,～である(you/複数),You ( ) kind.,あなたは親切です。
+arrive,到着する,We will ( ) at the station.,私たちは駅に到着するでしょう。
 art,美術
-ask,たずねる
-at,～に(場所・時間)
-August,8月
+ask,たずねる,May I ( ) a question?,質問してもいいですか。
+at,～に(場所・時間),Look ( ) the blackboard.,黒板を見なさい。
+August,8月,It is hot in ( ).,8月は暑いです。
 aunt,おば
 Australia,オーストラリア
 autumn,秋
@@ -235,47 +238,47 @@ bad,悪い
 bag,カバン
 ball,ボール
 bank,銀行・土手
-baseball,野球
+baseball,野球,Let's play ( ).,野球をしましょう。
 basketball,バスケットボール
 bat,バット
-beautiful,美しい
+beautiful,美しい,This flower is ( ).,この花は美しいです。
 because,なぜなら
 bed,ベッド
 beef,牛肉
-begin,始める
-best,一番良い
-big,大きい
-bike,自転車
+begin,始める,Let's ( ) the class.,授業を始めましょう。
+best,一番良い,He is my ( ) friend.,彼は私の親友(一番良い友達)です。
+big,大きい,This is a ( ) dog.,これは大きな犬です。
+bike,自転車,I go to school by ( ).,私は自転車で学校へ行きます。
 bird,鳥
-birthday,誕生日
+birthday,誕生日,When is your ( )?,あなたの誕生日はいつですか。
 black,黒い
 blackboard,黒板
 blue,青い
 boat,ボート
 body,体
-book,本
+book,本,I read a ( ).,私は本を読みます。
 both,両方
 box,箱
-boy,少年
-bread,パン
-breakfast,朝食
-bring,持ってくる
+boy,少年,He is a kind ( ).,彼は親切な少年です。
+bread,パン,I eat ( ) for breakfast.,私は朝食にパンを食べます。
+breakfast,朝食,I eat ( ) at seven.,私は7時に朝食を食べます。
+bring,持ってくる,Please ( ) your textbook.,教科書を持ってきてください。
 brother,兄弟
 bus,バス
-busy,忙しい
-but,しかし
-buy,買う
-by,～のそばに・～によって
-cake,ケーキ
-call,呼ぶ・電話する
+busy,忙しい,I am ( ) now.,私は今忙しいです。
+but,しかし,I like math, ( ) I don't like science.,私は数学が好きですが、理科は好きではありません。
+buy,買う,I want to ( ) a new bike.,私は新しい自転車を買いたいです。
+by,～のそばに・～によって,I go to school ( ) bus.,私はバスで学校へ行きます。
+cake,ケーキ,My mother made a ( ).,私の母はケーキを作りました。
+call,呼ぶ・電話する,Please ( ) me Ken.,私をケンと呼んでください。
 camera,カメラ
-can,～できる・してもよい
-Canada,カナダ
+can,～できる・してもよい,I ( ) swim fast.,私は速く泳ぐことができます。
+Canada,カナダ,He is from ( ).,彼はカナダ出身です。
 cap,帽子
 car,自動車
-careful,注意深い
+careful,注意深い,Be ( ).,気をつけて。
 cat,猫
-catch,捕まえる・間に合う
+catch,捕まえる・間に合う,He can ( ) the ball.,彼はボールを捕ることができます。
 chair,いす
 chance,機会
 chicken,鶏肉
@@ -284,22 +287,22 @@ church,教会
 citizen,市民
 city,市・都会
 class,学級・授業
-clean,きれいな・掃除する
+clean,きれいな・掃除する,I ( ) my room.,私は自分の部屋を掃除します。
 clerk,店員
-close,閉める・近い
+close,閉める・近い,Please ( ) the door.,ドアを閉めてください。
 coffee,コーヒー
-cold,冷たい・寒い
+cold,冷たい・寒い,It is ( ) today.,今日は寒いです。
 collect,集める
-color,色
-come,来る
-computer,コンピュータ
-cook,料理人・料理する
+color,色,What ( ) do you like?,あなたは何色が好きですか。
+come,来る,( ) here, please.,ここに来てください。
+computer,コンピュータ,I use a ( ).,私はコンピュータを使います。
+cook,料理人・料理する,My father ( )s dinner.,私の父は夕食を作ります。
 cool,涼しい
 country,国・いなか
 cow,雌牛
 cup,カップ
 cut,切る
-cute,かわいい
+cute,かわいい,This cat is ( ).,この猫はかわいいです。
 dance,踊る
 danger,危険
 dangerous,危険な
@@ -309,194 +312,194 @@ daughter,娘
 day,日
 dear,親愛なる
 December,12月
-desk,机
+desk,机,The pen is on the ( ).,ペンは机の上にあります。
 diary,日記
 dictionary,辞書
-did,doの過去形
-dinner,夕食
-do,する
-doctor,医者
-does,する(3人称単数)
-dog,犬
+did,doの過去形,I ( ) my homework yesterday.,私は昨日宿題をしました。
+dinner,夕食,Let's eat ( ).,夕食を食べましょう。
+do,する,I ( ) my homework.,私は宿題をします。
+doctor,医者,I want to be a ( ).,私は医者になりたいです。
+does,する(3人称単数),He ( ) his homework.,彼は宿題をします。
+dog,犬,I have a ( ).,私は犬を飼っています。
 doll,人形
-door,ドア
-draw,描く
-dream,夢
-drink,飲む
+door,ドア,Open the ( ).,ドアを開けなさい。
+draw,描く,I can ( ) a picture.,私は絵を描くことができます。
+dream,夢,I have a ( ).,私には夢があります。
+drink,飲む,I ( ) milk every day.,私は毎日牛乳を飲みます。
 ear,耳
-early,早い
+early,早い,I get up ( ).,私は早く起きます。
 east,東
-easy,やさしい
-eat,食べる
+easy,やさしい,English is ( ).,英語は簡単です。
+eat,食べる,Did you ( ) lunch?,昼食は食べましたか。
 egg,卵
 eight,8
 eighteen,18
 eighty,80
 eleven,11
-English,英語
-enjoy,楽しむ
+English,英語,I study ( ).,私は英語を勉強します。
+enjoy,楽しむ,Did you ( ) the party?,パーティーは楽しかったですか。
 eraser,消しゴム
-evening,晩
-every,毎～
-everybody,だれでもみな
+evening,晩,I watch TV in the ( ).,私は夜にテレビを見ます。
+every,毎～,I play tennis ( ) day.,私は毎日テニスをします。
+everybody,だれでもみな,( ) likes him.,みんな彼が好きです。
 everyone,みんな
 everything,すべてのもの
 excited,興奮した
-eye,目
-face,顔
+eye,目,Close your ( )s.,目を閉じなさい。
+face,顔,Wash your ( ).,顔を洗いなさい。
 fall,秋・落ちる
 family,家族
-famous,有名な
+famous,有名な,Kyoto is ( ) for old temples.,京都は古いお寺で有名です。
 far,遠くに
-fast,速い
+fast,速い,He runs ( ).,彼は速く走ります。
 father,父
-favorite,一番好きな
+favorite,一番好きな,My ( ) subject is math.,私の一番好きな教科は数学です。
 February,2月
 field,野原・競技場
 fifteen,15
 fifty,50
 find,見つける
-fine,元気な・晴れた
+fine,元気な・晴れた,I am ( ), thank you.,私は元気です、ありがとう。
 finger,指
 first,第1の・最初の
-fish,魚
+fish,魚,I like ( ).,私は魚が好きです。
 five,5
 floor,床・階
 flower,花
-fly,飛ぶ
-food,食べ物
+fly,飛ぶ,Birds can ( ).,鳥は飛ぶことができます。
+food,食べ物,Japanese ( ) is good.,日本食はおいしいです。
 foot,足
-for,～のために
-forget,忘れる
+for,～のために,This is ( ) you.,これはあなたのためのものです。
+forget,忘れる,Don't ( ) your umbrella.,傘を忘れないで。
 forty,40
 four,4
 fourteen,14
-free,ひまな・無料の
+free,ひまな・無料の,Are you ( ) now?,あなたは今ひまですか。
 Friday,金曜日
-friend,友人
+friend,友人,He is my ( ).,彼は私の友達です。
 friendly,親しみやすい
-from,～から
+from,～から,I am ( ) Japan.,私は日本出身です。
 fruit,果物
 full,いっぱいの
-fun,楽しみ
+fun,楽しみ,Tennis is ( ).,テニスは楽しいです。
 funny,おかしい
 garden,庭
 gate,門
-get,得る・着く
+get,得る・着く,I ( ) up at seven.,私は7時に起きます。
 girl,少女
-give,与える
-glad,うれしい
+give,与える,Please ( ) me a pen.,私にペンをください。
+glad,うれしい,I am ( ) to see you.,あなたに会えてうれしいです。
 glass,コップ・ガラス
-go,行く
-good,良い
+go,行く,Let's ( ) to the park.,公園へ行きましょう。
+good,良い,You are a ( ) student.,あなたは良い生徒です。
 goodbye,さようなら
 grandfather,祖父
 grandmother,祖母
-great,すばらしい
+great,すばらしい,That's ( )!,それはすばらしいですね！
 green,緑の
-guitar,ギター
+guitar,ギター,I play the ( ).,私はギターを弾きます。
 hair,髪の毛
 half,半分
 hamburger,ハンバーガー
-hand,手
-happy,幸福な
-hard,難しい・一生懸命に
-has,持っている(3人称単数)
-have,持っている
-he,彼は
+hand,手,Raise your ( ).,手を挙げなさい。
+happy,幸福な,I am ( ).,私は幸せです。
+hard,難しい・一生懸命に,I study ( ).,私は一生懸命勉強します。
+has,持っている(3人称単数),He ( ) a dog.,彼は犬を飼っています。
+have,持っている,I ( ) a pen.,私はペンを持っています。
+he,彼は,( ) is my teacher.,彼は私の先生です。
 head,頭
-hear,聞こえる
+hear,聞こえる,Can you ( ) me?,私の声が聞こえますか。
 heart,心
 heavy,重い
 hello,こんにちは
-help,助ける
-her,彼女の・彼女を
-here,ここに
-hers,彼女のもの
+help,助ける,Please ( ) me.,私を助けてください。
+her,彼女の・彼女を,I know ( ).,私は彼女を知っています。
+here,ここに,Come ( ).,ここに来なさい。
+hers,彼女のもの,This book is ( ).,この本は彼女のものです。
 herself,彼女自身
 high,高い
-him,彼を
+him,彼を,I like ( ).,私は彼が好きです。
 himself,彼自身
-his,彼の・彼のもの
+his,彼の・彼のもの,This is ( ) car.,これは彼の車です。
 history,歴史
-home,家・家へ
-homework,宿題
+home,家・家へ,I come ( ) at five.,私は5時に帰宅します。
+homework,宿題,I do my ( ).,私は宿題をします。
 honest,正直な
 hope,望む
 hospital,病院
-hot,暑い・熱い
+hot,暑い・熱い,It is ( ) today.,今日は暑いです。
 hotel,ホテル
 hour,時間
 house,家
-how,どのくらい・どのように
-hungry,空腹の
-I,私は
-if,もし～なら
+how,どのくらい・どのように,( ) are you?,お元気ですか。
+hungry,空腹の,I am ( ).,私はお腹が空いています。
+I,私は,( ) am Ken.,私はケンです。
+if,もし～なら,( ) you have time, please help me.,もし時間があれば、手伝ってください。
 ill,病気の
-in,～の中に
-interesting,おもしろい
-is,～である(he/she/it)
-it,それは
+in,～の中に,He lives ( ) Tokyo.,彼は東京に住んでいます。
+interesting,おもしろい,This book is ( ).,この本はおもしろいです。
+is,～である(he/she/it),He ( ) a teacher.,彼は先生です。
+it,それは,What is ( )?,それは何ですか。
 its,それの
 itself,それ自身
 January,1月
 Japan,日本
-Japanese,日本語・日本人
+Japanese,日本語・日本人,I speak ( ).,私は日本語を話します。
 juice,ジュース
 July,7月
 June,6月
 junior,年下の
 just,ちょうど
 keep,保つ・飼う
-kind,親切な・種類
+kind,親切な・種類,You are ( ).,あなたは親切です。
 kitchen,台所
-know,知っている
+know,知っている,I ( ) him.,私は彼を知っています。
 large,大きい
-late,遅い
-later,後で
-learn,学ぶ
+late,遅い,Don't be ( ).,遅刻しないで。
+later,後で,See you ( ).,また後で会いましょう。
+learn,学ぶ,We ( ) English.,私たちは英語を学びます。
 leave,去る・残す
-left,左
+left,左,Turn ( ).,左に曲がりなさい。
 leg,脚
 lemon,レモン
 lesson,授業
 letter,手紙
-library,図書館
+library,図書館,I go to the ( ).,私は図書館へ行きます。
 light,明るい・光
-like,好む・～のような
+like,好む・～のような,I ( ) soccer.,私はサッカーが好きです。
 line,線・列
 lion,ライオン
-listen,聞く
-little,小さい・少しの
-live,住む
-long,長い
-look,見る・～に見える
-lot,たくさん
-love,愛する
+listen,聞く,Please ( ) to me.,私の話を聞いてください。
+little,小さい・少しの,I have a ( ) brother.,私には小さな弟がいます。
+live,住む,I ( ) in Japan.,私は日本に住んでいます。
+long,長い,This pencil is ( ).,この鉛筆は長いです。
+look,見る・～に見える,( ) at that bird.,あの鳥を見なさい。
+lot,たくさん,Thanks a ( ).,いろいろありがとう。
+love,愛する,I ( ) cats.,私は猫が大好きです。
 low,低い
 lunch,昼食
 mail,郵便
-make,作る
+make,作る,I can ( ) a cake.,私はケーキを作ることができます。
 man,男の人
-many,多くの
+many,多くの,I have ( ) books.,私はたくさんの本を持っています。
 map,地図
 March,3月
 math,数学
 May,5月
-me,私を
+me,私を,Look at ( ).,私を見なさい。
 meal,食事
 meat,肉
-meet,会う
+meet,会う,Nice to ( ) you.,はじめまして（あなたに会えてよかった）。
 meter,メートル
 milk,牛乳
-mine,私のもの
-minute,分
+mine,私のもの,This pen is ( ).,このペンは私のものです。
+minute,分,Just a ( ).,ちょっと待って。
 mitt,ミット
 Monday,月曜日
 money,お金
 month,月
 moon,月(天体)
-morning,朝
+morning,朝,I run in the ( ).,私は朝走ります。
 most,大部分の・最も
 mother,母
 mountain,山
@@ -505,18 +508,18 @@ move,動く
 Mr.,(男性)～さん
 Mrs.,(既婚女性)～さん
 Ms.,(女性)～さん
-much,たくさんの(量)
-music,音楽
-my,私の
+much,たくさんの(量),Thank you very ( ).,どうもありがとうございます。
+music,音楽,I like ( ).,私は音楽が好きです。
+my,私の,This is ( ) bag.,これは私のかばんです。
 myself,私自身
-name,名前
-near,近くに
-need,必要とする
+name,名前,My ( ) is Ken.,私の名前はケンです。
+near,近くに,My house is ( ) the station.,私の家は駅の近くです。
+need,必要とする,I ( ) your help.,私はあなたの助けが必要です。
 never,決して～ない
-new,新しい
+new,新しい,I have a ( ) bike.,私は新しい自転車を持っています。
 next,次の
-nice,すばらしい
-night,夜
+nice,すばらしい,It is a ( ) day.,よい天気です。
+night,夜,Good ( ).,おやすみなさい。
 nine,9
 nineteen,19
 ninety,90
@@ -527,245 +530,245 @@ none,だれも～ない
 noon,正午
 north,北
 nose,鼻
-not,～でない
+not,～でない,I am ( ) a teacher.,私は先生ではありません。
 notebook,ノート
 nothing,何も～ない
 November,11月
-now,今
+now,今,I am busy ( ).,私は今忙しいです。
 number,数
 nurse,看護師
-o'clock,～時
+o'clock,～時,It is seven ( ).,7時です。
 October,10月
-of,～の
+of,～の,This is a picture ( ) my dog.,これは私の犬の写真です。
 office,事務所
-often,しばしば
-old,古い・年をとった
-on,～の上に
+often,しばしば,I ( ) read books.,私はよく本を読みます。
+old,古い・年をとった,How ( ) are you?,あなたは何歳ですか。
+on,～の上に,The book is ( ) the desk.,本は机の上にあります。
 one,1
 only,たった・～だけ
-open,開ける
-or,～または
+open,開ける,( ) your book.,本を開きなさい。
+or,～または,Tea ( ) coffee?,紅茶ですか、コーヒーですか。
 orange,オレンジ
-our,私たちの
+our,私たちの,This is ( ) school.,これは私たちの学校です。
 ours,私たちのもの
 ourselves,私たち自身
 page,ページ
 paper,紙
 parent,親
-park,公園
+park,公園,Let's go to the ( ).,公園へ行きましょう。
 pen,ペン
 pencil,鉛筆
 people,人々
-piano,ピアノ
-picture,絵・写真
+piano,ピアノ,I play the ( ).,私はピアノを弾きます。
+picture,絵・写真,I take a ( ).,私は写真を撮ります。
 pilot,パイロット
 place,場所
 plane,飛行機
-play,遊ぶ・演奏する
+play,遊ぶ・演奏する,I ( ) soccer.,私はサッカーをします。
 player,選手
-please,どうぞ
+please,どうぞ,( ) sit down.,座ってください。
 poor,貧しい・かわいそうな
-popular,人気のある
+popular,人気のある,He is ( ).,彼は人気があります。
 pork,豚肉
 pot,ポット
-practice,練習する
+practice,練習する,I ( ) soccer every day.,私は毎日サッカーを練習します。
 present,プレゼント・現在の
-put,置く
+put,置く,He ( )s the book on the desk.,彼は本を机の上に置きます。
 question,質問
-quiet,静かな
+quiet,静かな,Be ( ).,静かにしなさい。
 racket,ラケット
-rain,雨
-read,読む
-ready,準備ができて
+rain,雨,It is ( )ing.,雨が降っています。
+read,読む,I ( ) a book.,私は本を読みます。
+ready,準備ができて,Are you ( )?,準備はいいですか。
 red,赤い
 rich,金持ちの
 rice,米・ご飯
-ride,乗る
-right,右・正しい
+ride,乗る,I ( ) a bike.,私は自転車に乗ります。
+right,右・正しい,Turn ( ).,右に曲がりなさい。
 river,川
 room,部屋
 rose,バラ
 ruler,定規
-run,走る
-sad,悲しい
+run,走る,I can ( ) fast.,私は速く走ることができます。
+sad,悲しい,I am ( ).,私は悲しいです。
 Saturday,土曜日
-say,言う
-school,学校
+say,言う,Please ( ) it again.,もう一度言ってください。
+school,学校,I go to ( ).,私は学校へ行きます。
 science,理科
 sea,海
 season,季節
 second,2番目の・秒
-see,見る・会う
-sell,売る
+see,見る・会う,I ( ) a bird.,鳥が見えます。
+sell,売る,They ( ) flowers.,彼らは花を売っています。
 send,送る
 September,9月
 seven,7
 seventeen,17
 seventy,70
-she,彼女は
+she,彼女は,( ) is my sister.,彼女は私の妹です。
 sheep,羊
 short,短い
-show,見せる
+show,見せる,Please ( ) me your notebook.,ノートを見せてください。
 shy,恥ずかしがりの
 sick,病気の
-sing,歌う
+sing,歌う,Let's ( ) a song.,歌を歌いましょう。
 singer,歌手
 sister,姉妹
-sit,座る
+sit,座る,Please ( ) down.,座ってください。
 six,6
 sixteen,16
 sixty,60
-sky,空
-sleep,眠る
+sky,空,Look at the ( ).,空を見なさい。
+sleep,眠る,I ( ) well.,私はよく眠ります。
 sleepy,眠い
 slow,遅い
 slowly,ゆっくりと
-small,小さな
+small,小さな,This is a ( ) bag.,これは小さなかばんです。
 smart,賢い
 smile,ほほえむ
 snow,雪
 so,だから・そんなに
-soccer,サッカー
-some,いくつかの
+soccer,サッカー,I like ( ).,私はサッカーが好きです。
+some,いくつかの,I have ( ) apples.,私はいくつかリンゴを持っています。
 someone,だれか
 something,何か
-sometimes,時々
+sometimes,時々,I ( ) walk to school.,私は時々歩いて学校へ行きます。
 son,息子
 soon,すぐに
-sorry,ごめんなさい
+sorry,ごめんなさい,I am ( ).,ごめんなさい。
 soup,スープ
 south,南
-speak,話す
+speak,話す,I ( ) English.,私は英語を話します。
 sport,スポーツ
-spring,春
+spring,春,I like ( ).,私は春が好きです。
 stamp,切手
-stand,立つ
+stand,立つ,( ) up.,立ちなさい。
 star,星
-start,始める
+start,始める,School ( )s at eight.,学校は8時に始まります。
 station,駅
 stay,滞在する
 stop,止まる
 store,店
 strong,強い
-student,学生
-study,勉強する
-subject,科目
-summer,夏
+student,学生,I am a ( ).,私は学生です。
+study,勉強する,I ( ) English hard.,私は英語を一生懸命勉強します。
+subject,科目,What ( ) do you like?,どの教科が好きですか。
+summer,夏,It is hot in ( ).,夏は暑いです。
 sun,太陽
 Sunday,日曜日
 supper,夕食
 sure,もちろん・確信して
-swim,泳ぐ
+swim,泳ぐ,I can ( ).,私は泳げます。
 table,テーブル
-take,取る・乗る
-talk,話す
-tall,背の高い
+take,取る・乗る,I ( ) a bath.,私はお風呂に入ります。
+talk,話す,Don't ( ) now.,今は話さないで。
+tall,背の高い,He is ( ).,彼は背が高いです。
 tape,テープ
-tea,お茶
-teach,教える
-teacher,先生
-tell,話す・教える
+tea,お茶,I drink ( ).,私はお茶を飲みます。
+teach,教える,He ( )es math.,彼は数学を教えます。
+teacher,先生,He is a good ( ).,彼は良い先生です。
+tell,話す・教える,Please ( ) me.,私に教えてください。
 ten,10
 tennis,テニス
 test,テスト
 textbook,教科書
 than,～よりも
-thank,感謝する
-that,あれ・その
+thank,感謝する,( ) you.,ありがとう。
+that,あれ・その,( ) is a pen.,あれはペンです。
 the,その
-their,彼らの
+their,彼らの,This is ( ) house.,これは彼らの家です。
 theirs,彼らのもの
-them,彼らを
+them,彼らを,I like ( ).,私は彼らが好きです。
 themselves,彼ら自身
 then,その時
-there,そこに
-these,これら
-they,彼らは
+there,そこに,Go ( ).,そこへ行きなさい。
+these,これら,( ) are books.,これらは本です。
+they,彼らは,( ) are my friends.,彼らは私の友達です。
 thing,もの・こと
-think,思う・考える
+think,思う・考える,I ( ) so.,私はそう思います。
 third,3番目の
-thirsty,のどが渇いた
+thirsty,のどが渇いた,I am ( ).,私はのどが渇いています。
 thirteen,13
 thirty,30
-this,これ
-those,あれら
+this,これ,( ) is a pen.,これはペンです。
+those,あれら,( ) are birds.,あれらは鳥です。
 three,3
 Thursday,木曜日
-time,時・回
-tired,疲れた
-to,～へ
-today,今日
-together,一緒に
-tomorrow,明日
-too,～もまた・～すぎる
-touch,触る
+time,時・回,What ( ) is it?,何時ですか。
+tired,疲れた,I am ( ).,私は疲れました。
+to,～へ,I go ( ) school.,私は学校へ行きます。
+today,今日,It is sunny ( ).,今日は晴れです。
+together,一緒に,Let's play ( ).,一緒に遊びましょう。
+tomorrow,明日,See you ( ).,また明日。
+too,～もまた・～すぎる,Me ( ).,私もです。
+touch,触る,Don't ( ).,触らないで。
 town,町
 train,電車
-tree,木
+tree,木,That is a big ( ).,あれは大きな木です。
 true,本当の
 try,試す
 Tuesday,火曜日
 turn,曲がる・回す
-TV,テレビ
+TV,テレビ,I watch ( ).,私はテレビを見ます。
 twelve,12
 twenty,20
 two,2
 uncle,おじ
-under,～の下に
-understand,理解する
-up,上へ
-us,私たちを
-use,使う
+under,～の下に,The cat is ( ) the table.,猫はテーブルの下にいます。
+understand,理解する,I ( ).,わかりました。
+up,上へ,Stand ( ).,立ちなさい。
+us,私たちを,Let ( ) go.,行きましょう（私たちを行かせて）。
+use,使う,May I ( ) your pen?,あなたのペンを使ってもいいですか。
 usually,たいてい
-very,非常に
+very,非常に,Thank you ( ) much.,どうもありがとう。
 village,村
-visit,訪問する
-wait,待つ
-walk,歩く
+visit,訪問する,I ( ) my grandmother.,私は祖母を訪ねます。
+wait,待つ,Please ( ).,待ってください。
+walk,歩く,I ( ) to school.,私は歩いて学校へ行きます。
 wall,壁
-want,欲しい
-warm,暖かい
-wash,洗う
-watch,見る・腕時計
-water,水
-way,道・方法
-we,私たちは
-wear,着ている
-weather,天気
+want,欲しい,I ( ) a bike.,私は自転車が欲しいです。
+warm,暖かい,It is ( ) today.,今日は暖かいです。
+wash,洗う,I ( ) my hands.,私は手を洗います。
+watch,見る・腕時計,I ( ) TV.,私はテレビを見ます。
+water,水,I drink ( ).,私は水を飲みます。
+way,道・方法,This ( ), please.,こちらへどうぞ。
+we,私たちは,( ) are students.,私たちは学生です。
+wear,着ている,He is ( )ing a cap.,彼は帽子をかぶっています。
+weather,天気,How is the ( )?,天気はどうですか。
 Wednesday,水曜日
 week,週
 weekend,週末
-welcome,ようこそ
-well,よく・上手に
+welcome,ようこそ,( ) to Japan.,日本へようこそ。
+well,よく・上手に,He plays soccer ( ).,彼はサッカーが上手です。
 west,西
-what,何
-when,いつ
-where,どこ
-which,どちら
+what,何,( ) is this?,これは何ですか。
+when,いつ,( ) is your birthday?,あなたの誕生日はいつですか。
+where,どこ,( ) do you live?,あなたはどこに住んでいますか。
+which,どちら,( ) do you like?,あなたはどちらが好きですか。
 white,白い
-who,だれ
-whose,だれの
-why,なぜ
-will,～でしょう
-window,窓
+who,だれ,( ) is he?,彼はだれですか。
+whose,だれの,( ) pen is this?,これはだれのペンですか。
+why,なぜ,( )?,なぜですか。
+will,～でしょう,It ( ) be sunny.,晴れるでしょう。
+window,窓,Open the ( ).,窓を開けなさい。
 winter,冬
-with,～と一緒に
+with,～と一緒に,I go ( ) him.,私は彼と一緒に行きます。
 woman,女性
 wonderful,すばらしい
-work,仕事・働く
+work,仕事・働く,I ( ) hard.,私は一生懸命働きます。
 world,世界
-worry,心配する
-write,書く
+worry,心配する,Don't ( ).,心配しないで。
+write,書く,I ( ) a letter.,私は手紙を書きます。
 yard,庭
 year,年
 yellow,黄色い
 yes,はい
-yesterday,昨日
-yet,まだ
-you,あなた(たち)は
+yesterday,昨日,It was rain ( ).,昨日は雨でした。
+yet,まだ,Not ( ).,まだです。
+you,あなた(たち)は,( ) are kind.,あなたは親切です。
 young,若い
-your,あなた(たち)の
-yours,あなた(たち)のもの
+your,あなた(たち)の,Is this ( ) pen?,これはあなたのペンですか。
+yours,あなた(たち)のもの,This book is ( ).,この本はあなたのものです。
 yourself,あなた自身
 `.trim().split('\n').filter(l => l.trim());
 
@@ -805,7 +808,7 @@ yourself,あなた自身
         finalSet: null, 
 
         start() {
-            const saved = localStorage.getItem('sugoroku_eng_v6'); // データキーを変更
+            const saved = localStorage.getItem('sugoroku_eng_v7.1'); // データキーを変更
             this.progress = saved ? JSON.parse(saved) : Array(this.sets.length).fill(0);
             this.drawMap();
             if (this.synth) { const loadV = () => { this.voices = this.synth.getVoices(); }; loadV(); if (this.synth.onvoiceschanged !== undefined) this.synth.onvoiceschanged = loadV; }
@@ -966,7 +969,7 @@ yourself,あなた自身
             
             if (!isFinal) {
                 this.progress[this.setIdx] = Math.max(this.progress[this.setIdx], rate);
-                localStorage.setItem('sugoroku_eng_v6', JSON.stringify(this.progress));
+                localStorage.setItem('sugoroku_eng_v7.1', JSON.stringify(this.progress));
             }
 
             document.querySelectorAll('.screen').forEach(s => s.style.display = 'none'); 
@@ -1014,7 +1017,7 @@ yourself,あなた自身
             else if(m==="3"){if(confirm("ほんまに全部リセットするで？")){this.progress=Array(max).fill(0);this.save();}} 
             else if(m==="all"){this.progress=Array(max).fill(100);this.save();} 
         },
-        save() { localStorage.setItem('sugoroku_eng_v6', JSON.stringify(this.progress)); location.reload(); }
+        save() { localStorage.setItem('sugoroku_eng_v7.1', JSON.stringify(this.progress)); location.reload(); }
     };
 
     window.onload = () => window.App.start();
